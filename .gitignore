@@ -1,0 +1,10 @@
+# 환경 변수
+.env
+
+# SQLite DB 파일
+todo.db
+todo.db-shm
+todo.db-wal
+
+# 의존성
+node_modules/
