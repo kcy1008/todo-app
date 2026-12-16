@@ -1,4 +1,4 @@
-# Todo 앱
+﻿# Todo 앱
 
 로컬에서 실행하는 할 일 관리 앱입니다.  
 Node.js + Express 백엔드, Supabase(PostgreSQL + Auth + RLS) 저장소, 순수 HTML/CSS/JS 프론트엔드로 구성됩니다.
@@ -32,42 +32,42 @@ Node.js + Express 백엔드, Supabase(PostgreSQL + Auth + RLS) 저장소, 순수
 ### 로컬 단계 (SQLite)
 
 **할 일 추가**  
-![할 일 추가](screenshots/local-1-add.png.png)
+![할 일 추가](screenshots/local-1-add.png)
 
 **완료 표시**  
-![완료 표시](screenshots/local-2-complete.png.png)
+![완료 표시](screenshots/local-2-complete.png)
 
 **삭제**  
-![삭제](screenshots/local-3-delete.png.png)
+![삭제](screenshots/local-3-delete.png)
 
 **서버 재시작 후 데이터 유지**  
-![서버 재시작 후 데이터 유지](screenshots/local-4-restart.png.png)
+![서버 재시작 후 데이터 유지](screenshots/local-4-restart.png)
 
 ---
 
 ### 클라우드 단계 (Supabase)
 
 **할 일 추가 → Supabase Table에 반영**  
-![Supabase 추가](screenshots/supabase-1-add.png.png)
+![Supabase 추가](screenshots/supabase-1-add.png)
 
 **완료·삭제**  
-![완료·삭제](screenshots/supabase-2-complete-delete.png.png)
+![완료·삭제](screenshots/supabase-2-complete-delete.png)
 
 **서버 재시작 후 데이터 유지**  
-![서버 재시작 후 데이터 유지](screenshots/supabase-3-restart.png.png)
+![서버 재시작 후 데이터 유지](screenshots/supabase-3-restart.png)
 
 **Supabase Table Editor 확인**  
-![Table Editor](screenshots/supabase-4-table.png.png)
+![Table Editor](screenshots/supabase-4-table.png)
 
 ---
 
 ### RLS 격리 확인
 
 **B 계정으로 로그인 → 할 일 없음 (A 계정의 할 일이 보이지 않음)**  
-![B 계정 빈 목록](screenshots/rls-1-b-empty.png.png)
+![B 계정 빈 목록](screenshots/rls-1-b-empty.png)
 
 **A 계정으로 돌아와도 B 계정의 할 일이 보이지 않음**  
-![A 계정에서 B 할 일 미노출](screenshots/rls-2-a-not-see-b.png.png)
+![A 계정에서 B 할 일 미노출](screenshots/rls-2-a-not-see-b.png)
 
 ---
 
