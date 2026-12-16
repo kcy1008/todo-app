@@ -1,132 +1,252 @@
-const form = document.getElementById('todo-form');
-const titleInput = document.getElementById('title-input');
-const dueDateInput = document.getElementById('due-date-input');
-const errorMsg = document.getElementById('error-msg');
-const todoList = document.getElementById('todo-list');
-const emptyMsg = document.getElementById('empty-msg');
+// ── 화면 전환 ───────────────────────────────────────
 
-function showError(msg) {
-  errorMsg.textContent = msg;
-  errorMsg.hidden = false;
+function showAuth(tab = 'login') {
+  document.getElementById('auth-section').hidden = false;
+  document.getElementById('app-section').hidden = true;
+  switchTab(tab);
 }
 
-function clearError() {
-  errorMsg.textContent = '';
-  errorMsg.hidden = true;
+function showApp(email) {
+  document.getElementById('auth-section').hidden = true;
+  document.getElementById('app-section').hidden = false;
+  document.getElementById('user-email').textContent = email;
+  loadTodos();
+}
+
+// ── 탭 전환 ─────────────────────────────────────────
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+  document.getElementById('login-form').hidden = (tab !== 'login');
+  document.getElementById('signup-form').hidden = (tab !== 'signup');
+  document.getElementById('confirm-notice').hidden = true;
+  clearAuthErrors();
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+function clearAuthErrors() {
+  ['login-error', 'signup-error'].forEach(id => {
+    const el = document.getElementById(id);
+    el.hidden = true;
+    el.textContent = '';
+  });
+}
+
+function showAuthError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.hidden = false;
+}
+
+// ── 회원가입 ─────────────────────────────────────────
+
+document.getElementById('signup-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  clearAuthErrors();
+
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+
+  const res = await fetch('/api/auth/signup', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await res.json();
+
+  if (!res.ok) {
+    showAuthError('signup-error', body.error || '회원가입에 실패했습니다.');
+    return;
+  }
+
+  if (body.needsConfirmation) {
+    // 이메일 확인이 필요한 경우 안내 화면 표시
+    document.getElementById('signup-form').hidden = true;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('confirm-notice').hidden = false;
+    return;
+  }
+
+  // 이메일 확인 불필요 시 바로 앱 화면으로
+  showApp(body.user.email);
+});
+
+// "로그인 화면으로" 버튼
+document.getElementById('to-login-btn').addEventListener('click', () => {
+  document.getElementById('signup-email').value = '';
+  document.getElementById('signup-password').value = '';
+  switchTab('login');
+});
+
+// ── 로그인 ───────────────────────────────────────────
+
+document.getElementById('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  clearAuthErrors();
+
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ email, password }),
+  });
+  const body = await res.json();
+
+  if (!res.ok) {
+    showAuthError('login-error', body.error || '로그인에 실패했습니다.');
+    return;
+  }
+
+  showApp(body.user.email);
+});
+
+// ── 로그아웃 ─────────────────────────────────────────
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+  await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  document.getElementById('todo-list').innerHTML = '';
+  showAuth('login');
+});
+
+// ── Todo CRUD ────────────────────────────────────────
+
+async function loadTodos() {
+  const res = await fetch('/api/todos', { credentials: 'include' });
+  if (res.status === 401) { showAuth(); return; }
+
+  const todos = await res.json();
+  renderTodos(todos);
+}
+
+function renderTodos(todos) {
+  const list = document.getElementById('todo-list');
+  const emptyMsg = document.getElementById('empty-msg');
+
+  list.innerHTML = '';
+  if (todos.length === 0) {
+    emptyMsg.hidden = false;
+    return;
+  }
+  emptyMsg.hidden = true;
+
+  todos.forEach(todo => {
+    const li = document.createElement('li');
+    li.className = 'todo-item' + (todo.is_completed ? ' completed' : '');
+    li.dataset.id = todo.id;
+
+    const checkBtn = document.createElement('button');
+    checkBtn.className = 'check-btn';
+    checkBtn.title = todo.is_completed ? '완료 취소' : '완료';
+    checkBtn.addEventListener('click', () => toggleComplete(todo.id));
+
+    const content = document.createElement('div');
+    content.className = 'todo-content';
+
+    const title = document.createElement('span');
+    title.className = 'todo-title';
+    title.textContent = todo.title;
+    content.appendChild(title);
+
+    if (todo.due_date) {
+      const due = document.createElement('div');
+      due.className = 'todo-due';
+      const { text, overdue } = formatDueDate(todo.due_date);
+      due.textContent = text;
+      if (overdue && !todo.is_completed) due.classList.add('overdue');
+      content.appendChild(due);
+    }
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.title = '삭제';
+    deleteBtn.textContent = '×';
+    deleteBtn.addEventListener('click', () => deleteTodo(todo.id));
+
+    li.append(checkBtn, content, deleteBtn);
+    list.appendChild(li);
+  });
 }
 
 function formatDueDate(dateStr) {
-  if (!dateStr) return null;
+  const due = new Date(dateStr + 'T00:00:00');
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const due = new Date(dateStr + 'T00:00:00');
-  const diff = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+  const diff = Math.round((due - today) / 86400000);
 
-  const [y, m, d] = dateStr.split('-');
-  const label = `${y}년 ${Number(m)}월 ${Number(d)}일`;
+  let text;
+  if (diff === 0) text = '오늘 마감';
+  else if (diff === 1) text = '내일 마감';
+  else if (diff === -1) text = '어제 마감 (기한 초과)';
+  else if (diff < 0) text = `${Math.abs(diff)}일 초과`;
+  else text = `${diff}일 후 마감`;
 
-  if (diff < 0) return { label: `마감 ${label} (${Math.abs(diff)}일 지남)`, overdue: true };
-  if (diff === 0) return { label: `마감 ${label} (오늘)`, overdue: true };
-  if (diff === 1) return { label: `마감 ${label} (내일)`, overdue: false };
-  return { label: `마감 ${label}`, overdue: false };
+  return { text, overdue: diff < 0 };
 }
 
-function renderTodo(todo) {
-  const li = document.createElement('li');
-  li.className = 'todo-item' + (todo.is_completed ? ' completed' : '');
-  li.dataset.id = todo.id;
-
-  const checkBtn = document.createElement('button');
-  checkBtn.className = 'check-btn';
-  checkBtn.title = todo.is_completed ? '완료 취소' : '완료로 표시';
-  checkBtn.addEventListener('click', () => toggleComplete(todo.id, li));
-
-  const content = document.createElement('div');
-  content.className = 'todo-content';
-
-  const titleEl = document.createElement('span');
-  titleEl.className = 'todo-title';
-  titleEl.textContent = todo.title;
-  content.appendChild(titleEl);
-
-  if (todo.due_date) {
-    const info = formatDueDate(todo.due_date);
-    const dueEl = document.createElement('div');
-    dueEl.className = 'todo-due' + (info.overdue ? ' overdue' : '');
-    dueEl.textContent = info.label;
-    content.appendChild(dueEl);
-  }
-
-  const deleteBtn = document.createElement('button');
-  deleteBtn.className = 'delete-btn';
-  deleteBtn.title = '삭제';
-  deleteBtn.textContent = '×';
-  deleteBtn.addEventListener('click', () => deleteTodo(todo.id, li));
-
-  li.append(checkBtn, content, deleteBtn);
-  return li;
-}
-
-function updateEmptyMsg() {
-  emptyMsg.hidden = todoList.children.length > 0;
-}
-
-async function loadTodos() {
-  const res = await fetch('/api/todos');
-  const todos = await res.json();
-  todoList.innerHTML = '';
-  todos.forEach(todo => todoList.appendChild(renderTodo(todo)));
-  updateEmptyMsg();
-}
-
-async function addTodo(e) {
+document.getElementById('todo-form').addEventListener('submit', async e => {
   e.preventDefault();
-  clearError();
+  const errorEl = document.getElementById('error-msg');
+  errorEl.hidden = true;
 
-  const title = titleInput.value.trim();
-  const dueDate = dueDateInput.value || null;
-
-  if (!title) {
-    showError('할 일 내용을 입력해 주세요.');
-    return;
-  }
+  const title = document.getElementById('title-input').value.trim();
+  const due_date = document.getElementById('due-date-input').value || null;
 
   const res = await fetch('/api/todos', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, due_date: dueDate }),
+    credentials: 'include',
+    body: JSON.stringify({ title, due_date }),
   });
 
+  if (res.status === 401) { showAuth(); return; }
+
   if (!res.ok) {
-    const data = await res.json();
-    showError(data.error || '추가에 실패했습니다.');
+    const body = await res.json();
+    errorEl.textContent = body.error || '추가에 실패했습니다.';
+    errorEl.hidden = false;
     return;
   }
 
-  const todo = await res.json();
-  todoList.prepend(renderTodo(todo));
-  updateEmptyMsg();
+  document.getElementById('title-input').value = '';
+  document.getElementById('due-date-input').value = '';
+  loadTodos();
+});
 
-  titleInput.value = '';
-  dueDateInput.value = '';
-  titleInput.focus();
+async function toggleComplete(id) {
+  const res = await fetch(`/api/todos/${id}/complete`, {
+    method: 'PATCH',
+    credentials: 'include',
+  });
+  if (res.status === 401) { showAuth(); return; }
+  if (res.ok) loadTodos();
 }
 
-async function toggleComplete(id, li) {
-  const res = await fetch(`/api/todos/${id}/complete`, { method: 'PATCH' });
-  if (!res.ok) return;
-  li.classList.toggle('completed');
-  const checkBtn = li.querySelector('.check-btn');
-  const isNowCompleted = li.classList.contains('completed');
-  checkBtn.title = isNowCompleted ? '완료 취소' : '완료로 표시';
+async function deleteTodo(id) {
+  const res = await fetch(`/api/todos/${id}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (res.status === 401) { showAuth(); return; }
+  if (res.ok) loadTodos();
 }
 
-async function deleteTodo(id, li) {
-  const res = await fetch(`/api/todos/${id}`, { method: 'DELETE' });
-  if (!res.ok) return;
-  li.remove();
-  updateEmptyMsg();
-}
+// ── 초기화: 로그인 상태 확인 ────────────────────────
 
-form.addEventListener('submit', addTodo);
-loadTodos();
+(async () => {
+  const res = await fetch('/api/auth/me', { credentials: 'include' });
+  if (res.ok) {
+    const { user } = await res.json();
+    showApp(user.email);
+  } else {
+    showAuth('login');
+  }
+})();

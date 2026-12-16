@@ -1,10 +1,11 @@
 # 환경 변수
 .env
 
-# SQLite DB 파일
+# SQLite DB 파일 (더 이상 사용 안 함 — Supabase로 이전)
 todo.db
 todo.db-shm
 todo.db-wal
+todo.db.lock
 
 # 의존성
 node_modules/
