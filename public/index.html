@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todo 앱</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>할 일 목록</h1>
+
+    <form id="todo-form">
+      <div class="form-row">
+        <input
+          type="text"
+          id="title-input"
+          placeholder="할 일을 입력하세요"
+          autocomplete="off"
+          required
+        >
+        <input
+          type="date"
+          id="due-date-input"
+          title="마감일 (선택)"
+        >
+        <button type="submit">추가</button>
+      </div>
+      <p class="error-msg" id="error-msg" hidden></p>
+    </form>
+
+    <ul id="todo-list"></ul>
+
+    <p class="empty-msg" id="empty-msg" hidden>등록된 할 일이 없습니다.</p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
