@@ -5,6 +5,7 @@ const { anonClient, createUserClient } = require('./db/supabase');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
 
 app.use(express.json());
 app.use(cookieParser());
@@ -15,13 +16,13 @@ app.use(express.static('public'));
 const ACCESS_COOKIE_OPTS = {
   httpOnly: true,
   sameSite: 'lax',
-  secure: false,                    // 로컬 개발 환경 (HTTPS 아님)
+  secure: IS_PROD,                  // HTTPS(프로덕션)에서만 Secure 플래그 설정
   maxAge: 60 * 60 * 1000,          // 1시간 (access token 만료 주기와 일치)
 };
 const REFRESH_COOKIE_OPTS = {
   httpOnly: true,
   sameSite: 'lax',
-  secure: false,
+  secure: IS_PROD,
   maxAge: 60 * 60 * 24 * 30 * 1000, // 30일
 };
 
@@ -193,6 +194,6 @@ app.delete('/api/todos/:id', requireAuth, async (req, res) => {
   res.json({ success: true });
 });
 
-app.listen(PORT, () => {
-  console.log(`Todo server: http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Todo server: http://localhost:${PORT} (NODE_ENV=${process.env.NODE_ENV || 'development'})`);
 });
